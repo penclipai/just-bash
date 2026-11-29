@@ -169,8 +169,16 @@ describe("file", () => {
       const env = new Bash();
       await env.exec('echo \'{"key": "value"}\' > /tmp/test.json');
       const result = await env.exec("file /tmp/test.json");
-      expect(result.stdout).toBe("/tmp/test.json: JSON data\n");
+      expect(result.stdout).toBe("/tmp/test.json: JSON text data\n");
       expect(result.exitCode).toBe(0);
+      expect(await env.exec("file -b /tmp/test.json")).toMatchObject({
+        stdout: "JSON text data\n",
+        exitCode: 0,
+      });
+      expect(await env.exec("file -i /tmp/test.json")).toMatchObject({
+        stdout: "/tmp/test.json: application/json\n",
+        exitCode: 0,
+      });
     });
 
     it("should detect Markdown files", async () => {

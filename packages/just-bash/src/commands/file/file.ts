@@ -59,7 +59,7 @@ const EXTENSION_TYPES = new Map<string, FileType>([
   ],
   [".zsh", { description: "Zsh shell script", mime: "text/x-shellscript" }],
   // Data formats
-  [".json", { description: "JSON data", mime: "application/json" }],
+  [".json", { description: "JSON text data", mime: "application/json" }],
   [".yaml", { description: "YAML data", mime: "text/yaml" }],
   [".yml", { description: "YAML data", mime: "text/yaml" }],
   [".xml", { description: "XML document", mime: "application/xml" }],
@@ -194,7 +194,7 @@ const EXT_TO_DESCRIPTION = new Map<string, string>([
   ["mdb", "Microsoft Access Database"],
   // Other
   ["xml", "XML document"],
-  ["json", "JSON data"],
+  ["json", "JSON text data"],
   ["macho", "Mach-O binary"],
   ["ics", "iCalendar data"],
   ["vcf", "vCard data"],
