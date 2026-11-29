@@ -73,7 +73,7 @@ describe("sort command", () => {
   it("should handle case-sensitive sorting", async () => {
     const env = createEnv();
     const result = await env.exec("sort /test/mixed.txt");
-    expect(result.stdout).toBe("alpha\nAlpha\nzebra\nZebra\n");
+    expect(result.stdout).toBe("Alpha\nZebra\nalpha\nzebra\n");
     expect(result.stderr).toBe("");
     expect(result.exitCode).toBe(0);
   });

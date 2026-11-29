@@ -60,7 +60,7 @@ export const sortCommand: RuntimeCommand = {
         ctx.env.get("LC_ALL") ||
           ctx.env.get("LC_COLLATE") ||
           ctx.env.get("LANG") ||
-          "",
+          "C",
       ),
       reverse: false,
       numeric: false,
