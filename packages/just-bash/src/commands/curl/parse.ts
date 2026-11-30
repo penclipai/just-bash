@@ -33,7 +33,43 @@ const valueOptions = new Set([
   "--output",
   "-w",
   "--write-out",
+  "--retry",
+  "--retry-delay",
+  "--retry-max-time",
 ]);
+
+// @banned-pattern-ignore: JS safe-integer millisecond conversion invariant, not a tunable limit
+const MAX_SAFE_RETRY_SECONDS = Math.floor(Number.MAX_SAFE_INTEGER / 1000);
+
+function parseNonNegativeIntOption(
+  flag: string,
+  value: string | undefined,
+  maxValue: number,
+): number | ExecResult {
+  if (value === undefined) {
+    return {
+      stdout: "",
+      stderr: `curl: option ${flag}: requires parameter\n`,
+      exitCode: 2,
+    };
+  }
+  if (!/^\d+$/.test(value)) {
+    return {
+      stdout: "",
+      stderr: `curl: option ${flag}: expected a non-negative integer\n`,
+      exitCode: 2,
+    };
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed > maxValue) {
+    return {
+      stdout: "",
+      stderr: `curl: option ${flag}: value is out of range\n`,
+      exitCode: 2,
+    };
+  }
+  return parsed;
+}
 
 /**
  * Push a `-d`/`--data`/`--data-binary`/`--data-raw` value as a data part.
@@ -119,6 +155,8 @@ export function parseOptions(args: string[]): CurlOptions | ExecResult {
     followRedirects: false,
     verbose: false,
     retry: 0,
+    retryConnrefused: false,
+    retryAllErrors: false,
   };
 
   let impliesPost = false;
@@ -282,17 +320,38 @@ export function parseOptions(args: string[]): CurlOptions | ExecResult {
       }
     } else if (arg === "--retry" || arg.startsWith("--retry=")) {
       const value = arg === "--retry" ? args[++i] : arg.slice(8);
-      if (
-        value === undefined ||
-        !/^\d+$/.test(value) ||
-        !Number.isSafeInteger(Number(value))
-      )
-        return {
-          stdout: "",
-          stderr: "curl: option --retry: expected a non-negative integer\n",
-          exitCode: 2,
-        };
-      options.retry = Number(value);
+      const parsed = parseNonNegativeIntOption(
+        "--retry",
+        value,
+        Number.MAX_SAFE_INTEGER,
+      );
+      if (typeof parsed !== "number") return parsed;
+      options.retry = parsed;
+    } else if (arg === "--retry-delay" || arg.startsWith("--retry-delay=")) {
+      const value = arg === "--retry-delay" ? args[++i] : arg.slice(14);
+      const parsed = parseNonNegativeIntOption(
+        "--retry-delay",
+        value,
+        MAX_SAFE_RETRY_SECONDS,
+      );
+      if (typeof parsed !== "number") return parsed;
+      options.retryDelayMs = parsed * 1000;
+    } else if (
+      arg === "--retry-max-time" ||
+      arg.startsWith("--retry-max-time=")
+    ) {
+      const value = arg === "--retry-max-time" ? args[++i] : arg.slice(17);
+      const parsed = parseNonNegativeIntOption(
+        "--retry-max-time",
+        value,
+        MAX_SAFE_RETRY_SECONDS,
+      );
+      if (typeof parsed !== "number") return parsed;
+      options.retryMaxTimeMs = parsed === 0 ? undefined : parsed * 1000;
+    } else if (arg === "--retry-connrefused") {
+      options.retryConnrefused = true;
+    } else if (arg === "--retry-all-errors") {
+      options.retryAllErrors = true;
     } else if (
       arg === "-m" ||
       arg.startsWith("-m") ||

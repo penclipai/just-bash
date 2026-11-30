@@ -562,6 +562,7 @@ export const curlCommand: RuntimeCommand = {
       }
 
       // Determine exit code based on error type
+      const transportFailure = curlTransportFailure(error);
       let exitCode = 1;
       if (error instanceof CurlWriteError) {
         exitCode = 23;
@@ -576,9 +577,12 @@ export const curlCommand: RuntimeCommand = {
         exitCode = 47; // CURLE_TOO_MANY_REDIRECTS-like
       } else if (message.includes("Too many redirects")) {
         exitCode = 47; // CURLE_TOO_MANY_REDIRECTS
-      } else if (curlTransportFailure(error) === "network") {
+      } else if (
+        transportFailure === "network" ||
+        transportFailure === "connrefused"
+      ) {
         exitCode = 7;
-      } else if (curlTransportFailure(error) === "timeout") {
+      } else if (transportFailure === "timeout") {
         exitCode = 28; // CURLE_OPERATION_TIMEDOUT
       }
 

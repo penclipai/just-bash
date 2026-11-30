@@ -73,6 +73,12 @@ export interface CurlOptions {
   timeoutMs?: number;
   connectTimeoutMs?: number;
   retry: number;
+  /** Fixed wait between retries in ms when --retry-delay is set (0 = immediate). Undefined uses exponential backoff. */
+  retryDelayMs?: number;
+  /** Maximum total retry period in ms when --retry-max-time > 0. Undefined (or 0) means no limit. */
+  retryMaxTimeMs?: number;
+  retryConnrefused: boolean;
+  retryAllErrors: boolean;
   maxRedirects?: number;
   url?: string;
 }
