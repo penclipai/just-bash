@@ -101,6 +101,8 @@ export type CommandName =
   | "gzip"
   | "gunzip"
   | "zcat"
+  | "zip"
+  | "unzip"
   | "tar"
   | "yq"
   | "xan"
@@ -506,6 +508,14 @@ const commandLoaders: LazyCommandDef<CommandName>[] = [
   {
     name: "zcat",
     load: async () => (await import("./gzip/gzip.js")).zcatCommand,
+  },
+  {
+    name: "zip",
+    load: async () => (await import("./zip/zip.js")).zipCommand,
+  },
+  {
+    name: "unzip",
+    load: async () => (await import("./zip/unzip.js")).unzipCommand,
   },
 ];
 

@@ -121,6 +121,8 @@ import { flagsForFuzzing as xan } from "./xan/xan.js";
 import { flagsForFuzzing as xargs } from "./xargs/xargs.js";
 import { flagsForFuzzing as yes } from "./yes/yes.js";
 import { flagsForFuzzing as yq } from "./yq/yq.js";
+import { flagsForFuzzing as unzip } from "./zip/unzip.js";
+import { flagsForFuzzing as zip } from "./zip/zip.js";
 
 const allFuzzInfo: CommandFuzzInfo[] = [
   echo,
@@ -204,6 +206,8 @@ const allFuzzInfo: CommandFuzzInfo[] = [
   gzip,
   gunzip,
   zcat,
+  zip,
+  unzip,
   tar,
   yq,
   xan,

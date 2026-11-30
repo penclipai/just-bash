@@ -100,7 +100,7 @@ duplicating internal defaults.
 
 ### Compression & Archives
 
-`gzip` (+ `gunzip`, `zcat`), `tar`
+`gzip` (+ `gunzip`, `zcat`), `tar`, `unzip`, `zip`
 
 ### Navigation & Environment
 

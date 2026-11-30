@@ -6,8 +6,8 @@
  * - ReadWriteFs (requires node:fs)
  * - Sandbox (uses OverlayFs)
  *
- * Note: The gzip/gunzip/zcat commands will fail at runtime in browsers
- * since they use node:zlib. All other commands work.
+ * Note: The gzip/gunzip/zcat/zip/unzip commands require node:zlib
+ * (which is externalized in browser bundles). All other commands work.
  */
 
 export type { BashLogger, BashOptions, ExecOptions } from "./Bash.js";
