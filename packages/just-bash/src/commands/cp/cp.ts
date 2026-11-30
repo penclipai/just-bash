@@ -129,7 +129,15 @@ export const cpCommand: RuntimeCommand = {
       destStat = await optionalStat(ctx, destPath);
     } catch (error) {
       rethrowFatalExecutionError(error);
-      return fail(getErrorMessage(error));
+      if (
+        getErrorCode(error) === "ENOTDIR" &&
+        paths.length === 1 &&
+        flags.targetDirectory === undefined
+      ) {
+        destStat = undefined;
+      } else {
+        return fail(getErrorMessage(error));
+      }
     }
     const destIsDir =
       destStat?.isDirectory === true && !flags.noTargetDirectory;
@@ -138,11 +146,17 @@ export const cpCommand: RuntimeCommand = {
 
     for (const source of paths) {
       const leases: ResourceLease[] = [];
+      let sourceStated = false;
       try {
         const sourcePath = ctx.fs.resolvePath(ctx.cwd, source);
         const sourceStat = noDereference
           ? await ctx.fs.lstat(sourcePath)
           : await ctx.fs.stat(sourcePath);
+        if (sourceStat.isDirectory && !recursive) {
+          stderr += `cp: -r not specified; omitting directory '${source}'\n`;
+          exitCode = 1;
+          continue;
+        }
         const sourceRoot =
           noDereference && sourceStat.isSymbolicLink
             ? ctx.fs.resolvePath(
@@ -150,25 +164,72 @@ export const cpCommand: RuntimeCommand = {
                 sourcePath.split("/").pop() ?? "",
               )
             : await ctx.fs.realpath(sourcePath);
+        sourceStated = true;
         const basename = source.replace(/\/+$/, "").split("/").pop() || source;
         const lexicalTarget = destIsDir
           ? `${destPath === "/" ? "" : destPath}/${basename}`
           : destPath;
-        const targetEntry = await optionalStat(ctx, lexicalTarget, false);
-        const targetPath =
-          targetEntry && !targetEntry.isSymbolicLink
-            ? await ctx.fs.realpath(lexicalTarget)
-            : ctx.fs.resolvePath(
-                await ctx.fs.realpath(dirname(lexicalTarget)),
-                lexicalTarget.split("/").pop() ?? "",
-              );
         const targetName = destIsDir
           ? `${dest.replace(/\/+$/, "")}/${basename}`
           : dest;
-        if (sourceStat.isDirectory && !recursive) {
-          stderr += `cp: -r not specified; omitting directory '${source}'\n`;
-          exitCode = 1;
-          continue;
+        let targetEntry: FsStat | undefined;
+        try {
+          targetEntry = await optionalStat(ctx, lexicalTarget, false);
+        } catch (error) {
+          rethrowFatalExecutionError(error);
+          if (getErrorCode(error) === "ENOTDIR") {
+            stderr += `cp: cannot stat '${targetName}': Not a directory\n`;
+            exitCode = 1;
+            continue;
+          }
+          throw error;
+        }
+        const targetKind = sourceStat.isDirectory
+          ? "directory"
+          : noDereference && sourceStat.isSymbolicLink
+            ? "symbolic link"
+            : "regular file";
+        let targetPath: string;
+        if (targetEntry && !targetEntry.isSymbolicLink) {
+          targetPath = await ctx.fs.realpath(lexicalTarget);
+        } else {
+          let parentRealpath: string;
+          try {
+            parentRealpath = await ctx.fs.realpath(dirname(lexicalTarget));
+          } catch (error) {
+            rethrowFatalExecutionError(error);
+            const code = getErrorCode(error);
+            if (code === "ENOENT") {
+              stderr += `cp: cannot create ${targetKind} '${targetName}': No such file or directory\n`;
+              exitCode = 1;
+              continue;
+            }
+            if (code === "ENOTDIR") {
+              stderr += `cp: cannot stat '${targetName}': Not a directory\n`;
+              exitCode = 1;
+              continue;
+            }
+            throw error;
+          }
+          if (!(await ctx.fs.stat(parentRealpath)).isDirectory) {
+            stderr += `cp: cannot stat '${targetName}': Not a directory\n`;
+            exitCode = 1;
+            continue;
+          }
+          if (
+            !destIsDir &&
+            !targetEntry &&
+            !sourceStat.isDirectory &&
+            dest.endsWith("/")
+          ) {
+            stderr += `cp: cannot create ${targetKind} '${targetName}': Not a directory\n`;
+            exitCode = 1;
+            continue;
+          }
+          targetPath = ctx.fs.resolvePath(
+            parentRealpath,
+            lexicalTarget.split("/").pop() ?? "",
+          );
         }
         if (sourceStat.isDirectory) {
           const containment = await compareCanonicalContainment(
@@ -337,7 +398,7 @@ export const cpCommand: RuntimeCommand = {
       } catch (error) {
         rethrowFatalExecutionError(error);
         stderr +=
-          getErrorCode(error) === "ENOENT"
+          !sourceStated && getErrorCode(error) === "ENOENT"
             ? `cp: cannot stat '${source}': No such file or directory\n`
             : `cp: cannot copy '${source}': ${getErrorMessage(error)}\n`;
         exitCode = 1;

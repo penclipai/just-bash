@@ -146,4 +146,71 @@ describe("cp", () => {
     const content = await env.readFile("/home/user/dst.txt");
     expect(content).toBe("content");
   });
+
+  it("matches GNU error wording when destination parent is missing", async () => {
+    const env = new Bash({
+      files: {
+        "/work/src/a.txt": "hi\n",
+        "/work/file.txt": "plain\n",
+      },
+      cwd: "/work",
+    });
+    await env.fs.symlink("file.txt", "/work/link");
+
+    expect(await env.exec("cp -r src out/src2")).toMatchObject({
+      stdout: "",
+      stderr:
+        "cp: cannot create directory 'out/src2': No such file or directory\n",
+      exitCode: 1,
+    });
+    expect(await env.exec("cp -r src missing/a/b")).toMatchObject({
+      stdout: "",
+      stderr:
+        "cp: cannot create directory 'missing/a/b': No such file or directory\n",
+      exitCode: 1,
+    });
+    expect(await env.exec("cp file.txt missing/dest.txt")).toMatchObject({
+      stdout: "",
+      stderr:
+        "cp: cannot create regular file 'missing/dest.txt': No such file or directory\n",
+      exitCode: 1,
+    });
+    expect(await env.exec("cp -d link missing/dest")).toMatchObject({
+      stdout: "",
+      stderr:
+        "cp: cannot create symbolic link 'missing/dest': No such file or directory\n",
+      exitCode: 1,
+    });
+    expect(await env.exec("cp src missing/dest")).toMatchObject({
+      stdout: "",
+      stderr: "cp: -r not specified; omitting directory 'src'\n",
+      exitCode: 1,
+    });
+    expect(await env.exec("cp -r missing_src missing/dest")).toMatchObject({
+      stdout: "",
+      stderr: "cp: cannot stat 'missing_src': No such file or directory\n",
+      exitCode: 1,
+    });
+  });
+
+  it("matches GNU error wording when destination parent is not a directory", async () => {
+    const env = new Bash({
+      files: {
+        "/work/src/a.txt": "hi\n",
+        "/work/file.txt": "plain\n",
+      },
+      cwd: "/work",
+    });
+    expect(await env.exec("cp -r src file.txt/dest")).toMatchObject({
+      stdout: "",
+      stderr: "cp: cannot stat 'file.txt/dest': Not a directory\n",
+      exitCode: 1,
+    });
+    expect(await env.exec("cp file.txt missing_dir/")).toMatchObject({
+      stdout: "",
+      stderr:
+        "cp: cannot create regular file 'missing_dir/': Not a directory\n",
+      exitCode: 1,
+    });
+  });
 });
