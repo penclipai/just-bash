@@ -20,4 +20,18 @@ describe("query format builtins in browser mode", () => {
     ]);
     expect(evalFormatBuiltin("/w==", "@base64d")).toEqual(["�"]);
   });
+
+  it("stringifies non-strings and rejects invalid @base64d", () => {
+    vi.stubGlobal("Buffer", undefined);
+
+    const obj = Object.assign(Object.create(null), { a: "é" });
+    expect(evalFormatBuiltin(obj, "@base64")).toEqual(["eyJhIjoiw6kifQ=="]);
+    expect(evalFormatBuiltin(obj, "@text")).toEqual(['{"a":"é"}']);
+    expect(() => evalFormatBuiltin("Not base64 data", "@base64d")).toThrow(
+      'string ("Not base64...) is not valid base64 data',
+    );
+    expect(() => evalFormatBuiltin(1, "@base64d")).toThrow(
+      'string ("1") trailing base64 byte found',
+    );
+  });
 });

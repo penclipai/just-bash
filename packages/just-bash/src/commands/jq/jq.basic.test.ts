@@ -173,4 +173,50 @@ describe("jq basic", () => {
       expect(result.stdout).toBe("1\n2\n3\n");
     });
   });
+
+  describe("version flags", () => {
+    it("prints version on --version and -V", async () => {
+      const env = new Bash();
+      for (const cmd of [
+        "jq --version",
+        "jq -V",
+        "jq -nV",
+        "jq -cV .",
+        "jq --version --bad",
+      ]) {
+        const result = await env.exec(cmd);
+        expect(result.exitCode, cmd).toBe(0);
+        expect(result.stdout, cmd).toBe("jq-1.7.1\n");
+        expect(result.stderr, cmd).toBe("");
+      }
+    });
+
+    it("preserves option parsing around --version and -V", async () => {
+      const env = new Bash();
+      const argLong = await env.exec("jq -n --arg x --version '$x'");
+      expect(argLong.exitCode).toBe(0);
+      expect(argLong.stdout).toBe('"--version"\n');
+      expect(argLong.stderr).toBe("");
+
+      const argShort = await env.exec("jq -n --arg x -V '$x'");
+      expect(argShort.exitCode).toBe(0);
+      expect(argShort.stdout).toBe('"-V"\n');
+      expect(argShort.stderr).toBe("");
+
+      const attached = await env.exec("jq --version=1");
+      expect(attached.exitCode).toBe(2);
+      expect(attached.stdout).toBe("");
+      expect(attached.stderr).toBe("jq: unrecognized option '--version=1'\n");
+
+      const badBefore = await env.exec("jq --bad --version");
+      expect(badBefore.exitCode).toBe(2);
+      expect(badBefore.stdout).toBe("");
+      expect(badBefore.stderr).toBe("jq: unrecognized option '--bad'\n");
+
+      const help = await env.exec("jq --help");
+      expect(help.exitCode).toBe(0);
+      expect(help.stdout).toContain("-V, --version");
+      expect(help.stderr).toBe("");
+    });
+  });
 });

@@ -106,20 +106,20 @@ describe("yq format strings", () => {
       expect(result.stdout).toBe('"aMOpbGxv"\n');
     });
 
-    it("@base64 on non-string returns null", async () => {
+    it("@base64 on number uses tostring like jq 1.7", async () => {
       const bash = new Bash();
       const result = await bash.exec("echo '123' | yq -o json '@base64'");
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toBe("null\n");
+      expect(result.stdout).toBe('"MTIz"\n');
     });
 
-    it("@base64 on array returns null", async () => {
+    it("@base64 on array uses compact JSON like jq 1.7", async () => {
       const bash = new Bash();
       const result = await bash.exec(
         "echo '[\"a\",\"b\"]' | yq -o json '@base64'",
       );
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toBe("null\n");
+      expect(result.stdout).toBe('"WyJhIiwiYiJd"\n');
     });
 
     it("@csv with null values", async () => {
@@ -180,11 +180,11 @@ describe("yq format strings", () => {
       expect(result.stdout).toBe('"a &amp; b"\n');
     });
 
-    it("@html on non-string returns null", async () => {
+    it("@html on number uses tostring like jq 1.7", async () => {
       const bash = new Bash();
       const result = await bash.exec("echo '123' | yq -o json '@html'");
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toBe("null\n");
+      expect(result.stdout).toBe('"123"\n');
     });
 
     it("@sh on a number uses its text like jq 1.7", async () => {
@@ -194,11 +194,11 @@ describe("yq format strings", () => {
       expect(result.stdout).toBe('"123"\n');
     });
 
-    it("@text on null returns empty string", async () => {
+    it("@text on null returns literal null like jq 1.7", async () => {
       const bash = new Bash();
       const result = await bash.exec("echo 'null' | yq -o json '@text'");
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toBe('""\n');
+      expect(result.stdout).toBe('"null"\n');
     });
 
     it("@text on number converts to string", async () => {

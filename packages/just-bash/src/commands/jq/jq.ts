@@ -223,6 +223,8 @@ function jqArgError(message: string): ExecResult {
   return { stdout: "", stderr: `jq: ${message}\n`, exitCode: 2 };
 }
 
+const JQ_VERSION = "jq-1.7.1\n";
+
 const jqHelp = {
   name: "jq",
   summary: "command-line JSON processor",
@@ -246,6 +248,7 @@ const jqHelp = {
     "    --slurpfile NAME FILE bind $NAME to the array of JSON values in FILE",
     "    --args        remaining arguments are string positional args ($ARGS.positional)",
     "    --jsonargs    remaining arguments are JSON positional args ($ARGS.positional)",
+    "-V, --version     show the version",
     "    --help        display this help and exit",
   ],
 };
@@ -293,6 +296,9 @@ export const jqCommand: RuntimeCommand = {
 
     for (let i = 0; i < args.length; i++) {
       const a = args[i];
+      if (a === "-V" || a === "--version") {
+        return { stdout: JQ_VERSION, stderr: "", exitCode: 0 };
+      }
       if (a === "-R" || a === "--raw-input") rawInput = true;
       else if (a === "-r" || a === "--raw-output") raw = true;
       else if (a === "-c" || a === "--compact-output") compact = true;
@@ -384,6 +390,8 @@ export const jqCommand: RuntimeCommand = {
             /* ignored */
           } else if (c === "M") {
             /* ignored */
+          } else if (c === "V") {
+            return { stdout: JQ_VERSION, stderr: "", exitCode: 0 };
           } else return { ...unknownOption("jq", `-${c}`), exitCode: 2 };
         }
       } else if (!filterSet) {

@@ -25,12 +25,84 @@ function bytesToBinaryString(bytes: Uint8Array): string {
   return chunks.join("");
 }
 
-function binaryStringToBytes(binary: string): Uint8Array {
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
+function toFormatString(value: QueryValue, maxDepth?: number): string | null {
+  if (typeof value === "string") return value;
+  if (value === undefined) return "null";
+  const effectiveMaxDepth = maxDepth ?? DEFAULT_MAX_JQ_DEPTH;
+  if (getValueDepth(value, effectiveMaxDepth + 1) > effectiveMaxDepth) {
+    return null;
   }
-  return bytes;
+  return JSON.stringify(value);
+}
+
+function encodeBase64(text: string): string {
+  // Use Buffer for Node.js, btoa for browser
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(text, "utf-8").toString("base64");
+  }
+  const bytes = new TextEncoder().encode(text);
+  return btoa(bytesToBinaryString(bytes));
+}
+
+function truncJsonString(text: string): string {
+  const json = JSON.stringify(text);
+  return json.length > 14 ? `${json.slice(0, 11)}...` : json;
+}
+
+function decodeBase64Char(code: number): number {
+  if (code >= 65 && code <= 90) return code - 65;
+  if (code >= 97 && code <= 122) return code - 71;
+  if (code >= 48 && code <= 57) return code + 4;
+  if (code === 43) return 62;
+  if (code === 47) return 63;
+  return -1;
+}
+
+function decodeBase64(text: string): string {
+  let end = text.length;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code === 61) {
+      end = i;
+      break;
+    }
+    if (decodeBase64Char(code) === -1) {
+      throw new Error(
+        `string (${truncJsonString(text)}) is not valid base64 data`,
+      );
+    }
+  }
+  if (end % 4 === 1) {
+    throw new Error(
+      `string (${truncJsonString(text)}) trailing base64 byte found`,
+    );
+  }
+  const bytes = new Uint8Array(Math.floor((end * 3) / 4));
+  let out = 0;
+  let i = 0;
+  while (i + 3 < end) {
+    const a = decodeBase64Char(text.charCodeAt(i));
+    const b = decodeBase64Char(text.charCodeAt(i + 1));
+    const c = decodeBase64Char(text.charCodeAt(i + 2));
+    const d = decodeBase64Char(text.charCodeAt(i + 3));
+    bytes[out++] = (a << 2) | (b >> 4);
+    bytes[out++] = ((b & 0xf) << 4) | (c >> 2);
+    bytes[out++] = ((c & 0x3) << 6) | d;
+    i += 4;
+  }
+  const rem = end - i;
+  if (rem === 2) {
+    const a = decodeBase64Char(text.charCodeAt(i));
+    const b = decodeBase64Char(text.charCodeAt(i + 1));
+    bytes[out++] = (a << 2) | (b >> 4);
+  } else if (rem === 3) {
+    const a = decodeBase64Char(text.charCodeAt(i));
+    const b = decodeBase64Char(text.charCodeAt(i + 1));
+    const c = decodeBase64Char(text.charCodeAt(i + 2));
+    bytes[out++] = (a << 2) | (b >> 4);
+    bytes[out++] = ((b & 0xf) << 4) | (c >> 2);
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 
 /**
@@ -44,47 +116,37 @@ export function evalFormatBuiltin(
   csvQuoteStrings = false,
 ): QueryValue[] | null {
   switch (name) {
-    case "@base64":
-      if (typeof value === "string") {
-        // Use Buffer for Node.js, btoa for browser
-        if (typeof Buffer !== "undefined") {
-          return [Buffer.from(value, "utf-8").toString("base64")];
-        }
-        const bytes = new TextEncoder().encode(value);
-        return [btoa(bytesToBinaryString(bytes))];
-      }
-      return [null];
+    case "@base64": {
+      const text = toFormatString(value, maxDepth);
+      if (text === null) return [null];
+      return [encodeBase64(text)];
+    }
 
-    case "@base64d":
-      if (typeof value === "string") {
-        // Use Buffer for Node.js, atob for browser
-        if (typeof Buffer !== "undefined") {
-          return [Buffer.from(value, "base64").toString("utf-8")];
-        }
-        const bytes = binaryStringToBytes(atob(value));
-        return [new TextDecoder("utf-8", { fatal: false }).decode(bytes)];
-      }
-      return [null];
+    case "@base64d": {
+      const text = toFormatString(value, maxDepth);
+      if (text === null) return [null];
+      return [decodeBase64(text)];
+    }
 
-    case "@uri":
-      if (typeof value === "string") {
-        // encodeURIComponent doesn't encode !'()*~ but jq encodes !'()*
-        return [
-          encodeURIComponent(value)
-            .replace(/!/g, "%21")
-            .replace(/'/g, "%27")
-            .replace(/\(/g, "%28")
-            .replace(/\)/g, "%29")
-            .replace(/\*/g, "%2A"),
-        ];
-      }
-      return [null];
+    case "@uri": {
+      const text = toFormatString(value, maxDepth);
+      if (text === null) return [null];
+      // encodeURIComponent doesn't encode !'()*~ but jq encodes !'()*
+      return [
+        encodeURIComponent(text)
+          .replace(/!/g, "%21")
+          .replace(/'/g, "%27")
+          .replace(/\(/g, "%28")
+          .replace(/\)/g, "%29")
+          .replace(/\*/g, "%2A"),
+      ];
+    }
 
-    case "@urid":
-      if (typeof value === "string") {
-        return [decodeURIComponent(value)];
-      }
-      return [null];
+    case "@urid": {
+      const text = toFormatString(value, maxDepth);
+      if (text === null) return [null];
+      return [decodeURIComponent(text)];
+    }
 
     case "@csv": {
       if (!Array.isArray(value)) return [null];
@@ -130,26 +192,27 @@ export function evalFormatBuiltin(
       return [JSON.stringify(value)];
     }
 
-    case "@html":
-      if (typeof value === "string") {
-        return [
-          value
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/'/g, "&apos;")
-            .replace(/"/g, "&quot;"),
-        ];
-      }
-      return [null];
+    case "@html": {
+      const text = toFormatString(value, maxDepth);
+      if (text === null) return [null];
+      return [
+        text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/'/g, "&apos;")
+          .replace(/"/g, "&quot;"),
+      ];
+    }
 
     case "@sh":
       return [formatSh(value)];
 
-    case "@text":
-      if (typeof value === "string") return [value];
-      if (value === null || value === undefined) return [""];
-      return [String(value)];
+    case "@text": {
+      const text = toFormatString(value, maxDepth);
+      if (text === null) return [null];
+      return [text];
+    }
 
     default:
       return null;
@@ -158,8 +221,7 @@ export function evalFormatBuiltin(
 
 /**
  * Apply a format to one value interpolated into a format string
- * (`@base64 "id=\(.id)"`). Like jq, scalars that a format only accepts as
- * text (e.g. @base64 on a number) are converted with tostring first.
+ * (`@base64 "id=\(.id)"`).
  */
 export function formatInterpolated(
   value: QueryValue,
@@ -170,14 +232,5 @@ export function formatInterpolated(
   const direct = evalFormatBuiltin(value, name, maxDepth, csvQuoteStrings);
   if (direct === null) throw new Error(`${name} is not a valid format`);
   if (typeof direct[0] === "string") return direct[0];
-  if (typeof value !== "string") {
-    const text = evalFormatBuiltin(
-      JSON.stringify(value),
-      name,
-      maxDepth,
-      csvQuoteStrings,
-    );
-    if (text && typeof text[0] === "string") return text[0];
-  }
   throw new Error(`${JSON.stringify(value)} cannot be ${name}-formatted`);
 }

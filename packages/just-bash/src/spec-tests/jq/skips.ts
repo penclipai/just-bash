@@ -298,7 +298,6 @@ const SKIP_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /^try fromjson catch \.$/, reason: "fromjson error" },
   { pattern: /reduce range\(1000[01]\) as.*tojson/, reason: "depth limit" },
   { pattern: /^%%FAIL/, reason: "Error behavior test not supported" },
-  { pattern: /try @base64d catch/, reason: "base64d error handling differs" },
   { pattern: /try @urid catch/, reason: "@urid error message differs" },
 
   // ============================================================
