@@ -25,6 +25,24 @@ describe("missing command hints", () => {
     );
   });
 
+  it("explains gh, lsof, and excluded sqlite3 without faking commands", async () => {
+    const env = new Bash({ commands: ["echo"] });
+    const r = await env.exec(
+      "gh pr list; echo gh=$?; lsof -i :3000; echo lsof=$?; sqlite3 db.sqlite .tables; echo sql=$?; command -v gh lsof sqlite3 >/dev/null; echo v=$?",
+    );
+    expect(r.stdout).toBe("gh=127\nlsof=127\nsql=127\nv=1\n");
+    expect(r.stderr).toContain(
+      "bash: gh: command not found\nhint: this browser sandbox",
+    );
+    expect(r.stderr).toContain(
+      "bash: lsof: command not found\nhint: this browser sandbox",
+    );
+    expect(r.stderr).toContain(
+      "bash: sqlite3: command not found\nhint: sqlite3 is not available in this browser sandbox;",
+    );
+    expect(r.stderr).not.toContain("Exclude 'sqlite3'");
+  });
+
   it("leaves unknown commands unchanged", async () => {
     const env = new Bash();
     const r = await env.exec("nosuchcmd");

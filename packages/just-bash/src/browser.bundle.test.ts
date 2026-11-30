@@ -182,8 +182,9 @@ describe("browser bundle safety", () => {
       const result = await bash.exec("sqlite3 :memory: 'SELECT 1'");
 
       expect(result.stderr).toContain("sqlite3");
-      expect(result.stderr).toContain("not available in browser");
-      expect(result.stderr).toContain("Exclude");
+      expect(result.stderr).toContain("command not found");
+      expect(result.stderr).toContain("not available in this browser sandbox");
+      expect(result.stderr).not.toContain("Exclude");
       expect(result.exitCode).toBe(127);
     });
 

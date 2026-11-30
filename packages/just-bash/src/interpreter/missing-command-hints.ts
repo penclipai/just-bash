@@ -17,6 +17,8 @@ const HINTS: Record<string, string> = Object.assign(Object.create(null), {
   perl: `Perl is not available in this sandbox; ${NODE_INSTEAD}`,
   ruby: `Ruby is not available in this sandbox; ${NODE_INSTEAD}`,
   php: `PHP is not available in this sandbox; ${NODE_INSTEAD}`,
+  sqlite3:
+    "sqlite3 is not available in this browser sandbox; use `node -e '...'` or `node file.js` for data processing",
 });
 
 const PACKAGE_MANAGER =
@@ -50,6 +52,8 @@ for (const name of [
   "service",
   "ssh",
   "scp",
+  "gh",
+  "lsof",
   "make",
   "cmake",
   "gcc",
