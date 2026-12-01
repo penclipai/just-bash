@@ -1,6 +1,6 @@
+import { commandSubstitutionText } from "../execution-output.js";
 import { bindPipelineOutput } from "./pipeline-redirections.js";
 import { allocateShellPid } from "./shell-jobs.js";
-import { commandSubstitutionText } from "../execution-output.js";
 import { automaTrapChild } from "./traps.js";
 /**
  * Word Expansion
@@ -1043,7 +1043,8 @@ async function expandParameterAsync(
     (operation.type === "DefaultValue" ||
       operation.type === "AssignDefault" ||
       operation.type === "UseAlternative" ||
-      operation.type === "ErrorIfUnset");
+      operation.type === "ErrorIfUnset" ||
+      operation.type === "Indirection");
 
   const value = await getVariable(ctx, parameter, !skipNounset);
 

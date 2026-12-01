@@ -158,4 +158,18 @@ describe("BridgeHandler raceDeadline", () => {
     const result = await runPromise;
     expect(result.exitCode).toBe(0);
   });
+
+  it("stop before run resolves immediately", async () => {
+    const shared = createSharedBuffer();
+    const handler = new BridgeHandler(
+      shared,
+      new InMemoryFs(),
+      "/",
+      "test-cmd",
+    );
+    handler.stop();
+
+    const result = await handler.run(30_000);
+    expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
+  });
 });

@@ -535,6 +535,9 @@ async function executePython(
         if (settled) return;
         settled = true;
         controller.close();
+        if (!result.success) {
+          bridgeHandler.stop?.();
+        }
         resolve(result);
       },
       requireDefenseContext: ctx.requireDefenseContext,
