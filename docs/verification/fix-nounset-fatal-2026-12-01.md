@@ -4,16 +4,16 @@ Commit `cdee5301` (`fix(interpreter,python3): fix nounset fatal paths and worker
 
 ## Product fixes (class a)
 
-- `isFatalInterpreterError` now treats fatal interpreter paths, including `SecurityViolationError`, as fatal under `set -u` rather than swallowing them in arith / `[[` / `let`.
-- `${!undef}` under `set -u` is fatal.
+- `isFatalInterpreterError` (including `SecurityViolationError`) now treats fatal interpreter errors as fatal rather than swallowing them in arith / `[[` / `let`. This applies unconditionally, not only under `set -u`. Self-review added `SecurityViolationError` to that predicate.
+- `${!undef}` under `set -u` is a non-fatal `BadSubstitutionError` (exit 1, execution continues), matching GNU Bash 5.2.37. Indirect target lookup remains fatal: `r=unset_target; echo "${!r}"` exits 127.
 - Three stale Oils `## SKIP` markers that had started passing were removed.
 - `BridgeHandler.stop` runs when the python3 worker fails.
 
 ## Gates (Node unit tests after the fix)
 
-- Targeted nounset tests in `nounset-fatal.test.ts` plus related suites: 126/126 before commit (unit1-cont).
-- Full `pnpm test:unit`: 9 failed / 667 passed files, 25 failed / 16517 passed / 98 skipped (baseline at `dab7d77a` was 30 failed / 16503 passed / 98 skipped). `spec.test.ts` 20→16 failing cases. Zero new failures.
-- comment-sicko: 0 comments on added lines; it asked to include `SecurityViolationError` in `isFatalInterpreterError`, which landed in `cdee5301`.
+- Pre-edit targeted nounset suite (unit1, before `unit1-cont`): 126/126.
+- unit1-cont targeted files (`nounset-fatal`, `bridge-handler`, `python3.queue-timeout-exploit`, `python3.worker-protocol-abuse`): 26/26.
+- Full `pnpm test:unit`: 9 failed / 667 passed files, 25 failed / 16517 passed / 98 skipped (baseline at `dab7d77a` was 30 failed / 16503 passed / 98 skipped). `spec.test.ts` 20→16 failing cases. Zero new failures. One of the five resolved file failures (`python-sqlite-information-disclosure.test.ts`) is a vacuous pass because `python.wasm` is still an unhydrated 132-byte Git LFS pointer.
 
 ## Residuals (not fixed in this PR)
 
