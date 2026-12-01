@@ -12,6 +12,7 @@
  * as they propagate through the execution stack.
  */
 
+import { SecurityViolationError } from "../security/defense-in-depth-box.js";
 import type { OutputSegment } from "../types.js";
 import { prependFreshErrorOutput } from "./error-output.js";
 
@@ -282,4 +283,16 @@ export class PosixFatalError extends ControlFlowError {
   ) {
     super("posix fatal error", stdout, stderr);
   }
+}
+
+export function isFatalInterpreterError(error: unknown): boolean {
+  return (
+    error instanceof NounsetError ||
+    error instanceof ExitError ||
+    error instanceof ErrexitError ||
+    error instanceof ExecutionLimitError ||
+    error instanceof ExecutionAbortedError ||
+    error instanceof PosixFatalError ||
+    error instanceof SecurityViolationError
+  );
 }

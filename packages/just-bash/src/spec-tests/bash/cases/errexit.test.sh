@@ -500,7 +500,6 @@ should be executed
 
 
 #### Command sub exit code is lost
-## SKIP (unimplementable): Oils-specific shopt options not implemented
 echo ft $(false) $(true)
 echo status=$?
 

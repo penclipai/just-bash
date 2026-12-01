@@ -89,7 +89,7 @@ export async function handleIndirectArrayExpansion(
   };
 
   // Get the value of the reference variable (e.g., ref='arr[@]')
-  const refValue = await getVariable(ctx, paramPart.parameter);
+  const refValue = await getVariable(ctx, paramPart.parameter, false);
 
   // Check if the target is an array expansion (arr[@] or arr[*])
   const arrayMatch = refValue.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\[([@*])\]$/);
@@ -407,7 +407,7 @@ export async function handleIndirectInAlternative(
 
   const innerParam = innerDq.parts[0];
   // Get the value of the reference variable to see if it points to an array
-  const refValue = await getVariable(ctx, innerParam.parameter);
+  const refValue = await getVariable(ctx, innerParam.parameter, false);
   const arrayMatch = refValue.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\[([@*])\]$/);
 
   if (!arrayMatch) {
@@ -416,7 +416,7 @@ export async function handleIndirectInAlternative(
 
   // Check if we should use the alternative/default
   const isSet = await isVariableSet(ctx, paramPart.parameter);
-  const isEmpty = (await getVariable(ctx, paramPart.parameter)) === "";
+  const isEmpty = (await getVariable(ctx, paramPart.parameter, false)) === "";
   const checkEmpty = op.checkEmpty ?? false;
 
   let shouldExpand: boolean;
@@ -512,7 +512,7 @@ export async function handleIndirectionWithInnerAlternative(
 
   const innerParam = innerDq.parts[0];
   // Get the value of the reference variable to see if it points to an array
-  const refValue = await getVariable(ctx, innerParam.parameter);
+  const refValue = await getVariable(ctx, innerParam.parameter, false);
   const arrayMatch = refValue.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\[([@*])\]$/);
 
   if (!arrayMatch) {
@@ -520,7 +520,7 @@ export async function handleIndirectionWithInnerAlternative(
   }
 
   // First resolve the outer indirection
-  const outerRefValue = await getVariable(ctx, paramPart.parameter);
+  const outerRefValue = await getVariable(ctx, paramPart.parameter, false);
 
   // Check if we should use the alternative/default
   const isSet = await isVariableSet(ctx, paramPart.parameter);

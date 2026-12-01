@@ -99,7 +99,6 @@ OK
 ## END
 
 #### set -u error can break out of nested evals
-## SKIP (unimplementable): Interactive shell invocation not implemented
 $SH -c '
 set -u
 test_function_2() {

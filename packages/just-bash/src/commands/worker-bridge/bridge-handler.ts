@@ -38,6 +38,7 @@ export interface BridgeOutput {
 export class BridgeHandler {
   private protocol: ProtocolBuffer;
   private running = false;
+  private stopped = false;
   private output: BridgeOutput = { stdout: "", stderr: "", exitCode: 0 };
   private outputLimitExceeded = false;
   private startTime = 0;
@@ -106,11 +107,14 @@ export class BridgeHandler {
    * Run the handler loop until EXIT operation or timeout.
    */
   async run(timeoutMs: number): Promise<BridgeOutput> {
+    if (this.stopped) {
+      return this.output;
+    }
     this.running = true;
     this.startTime = Date.now();
     this.timeoutMs = timeoutMs;
 
-    while (this.running) {
+    while (this.running && !this.stopped) {
       const elapsed = Date.now() - this.startTime;
       if (elapsed >= timeoutMs) {
         this.output.stderr += `\n${this.commandName}: execution timeout exceeded\n`;
@@ -121,12 +125,12 @@ export class BridgeHandler {
       // Wait for worker to set status to READY
       const remainingMs = this.remainingMs();
       const ready = await this.protocol.waitUntilReady(remainingMs);
+      if (this.stopped || !this.running) break;
       if (!ready) {
         this.output.stderr += `\n${this.commandName}: execution timeout exceeded\n`;
         this.output.exitCode = 124;
         break;
       }
-      if (!this.running) break;
 
       const opCode = this.protocol.getOpCode();
       await this.handleOperation(opCode);
@@ -140,6 +144,7 @@ export class BridgeHandler {
   }
 
   stop(): void {
+    this.stopped = true;
     this.running = false;
     // Wake a handler blocked before the worker's first bridge operation.
     this.protocol.setStatus(Status.READY);
